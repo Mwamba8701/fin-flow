@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MerchantStatus {
+  ACTIVE
+  INACTIVE
+  PENDING
+}
+
+enum TransactionStatus {
+  SUCCESS
+  FAILED
+  PENDING
+}
+
+enum SettlementStatus {
+  PAID
+  PENDING
+  FAILED
+}
+
+model Merchant {
+  id           String        @id @default(cuid())
+  name         String
+  status       MerchantStatus @default(ACTIVE)
+  createdAt    DateTime      @default(now())
+  transactions Transaction[]
+  settlements  Settlement[]
+}
+
+model Transaction {
+  id         String            @id @default(cuid())
+  amount     Decimal           @db.Decimal(12, 2)
+  status     TransactionStatus @default(PENDING)
+  merchantId String
+  createdAt  DateTime          @default(now())
+  merchant   Merchant          @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+
+  @@index([merchantId])
+  @@index([createdAt])
+}
+
+model Settlement {
+  id         String           @id @default(cuid())
+  amount     Decimal          @db.Decimal(12, 2)
+  status     SettlementStatus @default(PENDING)
+  merchantId String
+  createdAt  DateTime         @default(now())
+  merchant   Merchant         @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+
+  @@index([merchantId])
+  @@index([createdAt])
+}
